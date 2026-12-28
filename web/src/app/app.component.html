@@ -1,0 +1,138 @@
+<main class="container">
+  <header>
+    <div>
+      <p class="eyebrow">Career dashboard</p>
+      <h1>Job Applications</h1>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="alert" role="alert">{{ error() }}</div>
+  }
+
+  <section class="layout">
+    <aside class="form-card">
+      <h2>{{ editingId() === null ? 'Add application' : 'Edit application' }}</h2>
+
+      <form [formGroup]="applicationForm" (ngSubmit)="save()" novalidate>
+        <label>
+          Company
+          <input formControlName="company" maxlength="100" placeholder="Company name" />
+        </label>
+        @if (applicationForm.controls.company.touched && applicationForm.controls.company.invalid) {
+          <small class="field-error">Company is required and must be 100 characters or fewer.</small>
+        }
+
+        <label>
+          Role
+          <input formControlName="role" maxlength="100" placeholder="Job title" />
+        </label>
+        @if (applicationForm.controls.role.touched && applicationForm.controls.role.invalid) {
+          <small class="field-error">Role is required and must be 100 characters or fewer.</small>
+        }
+
+        <label>
+          Status
+          <select formControlName="status">
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Applied date
+          <input formControlName="appliedDate" type="date" />
+        </label>
+        @if (applicationForm.controls.appliedDate.touched && applicationForm.controls.appliedDate.invalid) {
+          @if (applicationForm.controls.appliedDate.hasError('required')) {
+            <small class="field-error">Applied date is required.</small>
+          } @else if (applicationForm.controls.appliedDate.hasError('futureDate')) {
+            <small class="field-error">Applied date cannot be in the future.</small>
+          }
+        }
+
+        <label>
+          Notes
+          <textarea formControlName="notes" maxlength="2000" rows="4"
+            placeholder="Optional notes"></textarea>
+        </label>
+        @if (applicationForm.controls.notes.touched && applicationForm.controls.notes.invalid) {
+          <small class="field-error">Notes must be 2,000 characters or fewer.</small>
+        }
+
+        <div class="form-actions">
+          <button type="submit" class="primary" [disabled]="loading()">
+            {{ editingId() === null ? 'Add application' : 'Save changes' }}
+          </button>
+          @if (editingId() !== null) {
+            <button type="button" class="secondary" (click)="cancelEdit()">Cancel</button>
+          }
+        </div>
+      </form>
+    </aside>
+
+    <section class="list-card">
+      <div class="toolbar">
+        <label class="search">
+          Search company
+          <input
+            [value]="search()"
+            (input)="setSearch($any($event.target).value)"
+            (keyup.enter)="loadApplications()"
+            placeholder="Search..." />
+        </label>
+
+        <label>
+          Status
+          <select [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)">
+            <option value="">All statuses</option>
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+          </select>
+        </label>
+
+        <button type="button" class="secondary" (click)="loadApplications()">Search</button>
+      </div>
+
+      <p class="count">{{ visibleCount() }} application@if (visibleCount() !== 1) {s}</p>
+
+      @if (loading()) {
+        <p class="state">Loading...</p>
+      } @else if (applications().length === 0) {
+        <p class="state">No applications found.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Applied</th>
+                <th>Notes</th>
+                <th><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (application of applications(); track application.id) {
+                <tr>
+                  <td>{{ application.company }}</td>
+                  <td>{{ application.role }}</td>
+                  <td><span class="badge" [attr.data-status]="application.status">{{ application.status }}</span></td>
+                  <td>{{ application.appliedDate }}</td>
+                  <td class="notes">{{ application.notes || '-' }}</td>
+                  <td class="actions">
+                    <button type="button" class="icon-button" (click)="edit(application)">Edit</button>
+                    <button type="button" class="icon-button danger" (click)="remove(application)">Delete</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </section>
+</main>
